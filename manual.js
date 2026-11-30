@@ -126,9 +126,9 @@ function _manualSecciones() {
     },
     {
       icon: '🖼', titulo: 'Publicaciones',
-      desc: 'Qué publicación funcionó: las últimas 25 de cada cuenta con alcance, me gusta, comentarios, compartidos y guardados.',
+      desc: 'Qué publicación funcionó: todas las publicaciones guardadas de cada cuenta, con alcance, me gusta, comentarios, compartidos y guardados.',
       pasos: [
-        'Ordená por interacción para saber qué repetir. Se actualiza todas las mañanas.',
+        'Ordená por interacción para saber qué repetir. Se actualiza todas las mañanas: las 25 más nuevas de cada red traen todos sus números; a las anteriores se les renuevan la foto, los me gusta y los comentarios (el alcance, los compartidos y los guardados quedan como estaban cuando salieron de las 25). Así ninguna se queda sin foto, aunque Instagram y Facebook cambien el link cada pocos días.',
         'Cada dato tiene su columna: Foto, Red (Instagram o Facebook), Cuenta (Claudia Adorno o Atelier), Fecha, Tipo (Video, Foto, Carrusel, Reel o Posteo), el texto de la Publicación y los números. Con el embudito de cada título filtrás, ordenás u ocultás esa columna: por ejemplo, solo los videos de Instagram, o las de un mes ordenadas por fecha.',
         'Cuando arranque la pauta, las de arriba son las candidatas a promocionar.',
       ],

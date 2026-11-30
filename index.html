@@ -920,7 +920,7 @@ table.tt { overflow: clip; }
         <label>Orden</label><select id="p-orden" onchange="renderPosts()"><option value="inter">Más interacción</option><option value="alcance">Más alcance</option><option value="fecha">Más reciente</option></select>
         <div class="stat" id="p-stat"></div>
       </div>
-      <div class="mini" style="margin:0 0 10px">Las últimas 25 publicaciones de cada cuenta, con sus números (se actualizan todas las mañanas). Lo que más interacción tiene es lo que conviene repetir y, cuando arranque la pauta, promocionar.</div>
+      <div class="mini" style="margin:0 0 10px">Las publicaciones de cada cuenta con sus números (se actualizan todas las mañanas; a las más viejas se les renuevan la foto, los me gusta y los comentarios). Lo que más interacción tiene es lo que conviene repetir y, cuando arranque la pauta, promocionar.</div>
       <div id="p-lista"></div>
     </section>
     <section id="content-descripciones" class="tab-content">
@@ -2128,7 +2128,7 @@ async function estadoTarea(id, estado) {
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { cerrarContenido(); cerrarTarea(); cerrarFrase(); } });
 
 </script>
-<script src="manual.js?v=36"></script>
+<script src="manual.js?v=37"></script>
 <script src="adorno-tablas.js?v=fc267a1d"></script>
 </body>
 </html>
