@@ -2,6 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; font-src 'self' data: https://cdn.jsdelivr.net https://fonts.gstatic.com; img-src 'self' data: blob: https://jfwtiagteuwmyvblgwms.supabase.co https://*.cdninstagram.com https://*.fbcdn.net https://cdn.shopify.com https://www.claudiaadorno.com https://claudiaadorno.com; media-src 'self' blob: https://jfwtiagteuwmyvblgwms.supabase.co https://*.cdninstagram.com https://*.fbcdn.net; connect-src 'self' https://jfwtiagteuwmyvblgwms.supabase.co wss://jfwtiagteuwmyvblgwms.supabase.co https://cdn.jsdelivr.net http://127.0.0.1:8765; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; manifest-src 'self'; worker-src 'self'"><!-- CSP (Guardián, 24-nov-2026): qué orígenes puede cargar/llamar este módulo; los motivos están en _generar.py. Si algo nuevo no carga, mirar la consola y agregar el origen -->
 <script>
 // ═══ SESIÓN COMPARTIDA ENTRE MÓDULOS · SSO Adorno (10-sep-2026) ═══
 // Todos los módulos viven en el mismo origen (claudiaadornosrl-prog.github.io),
@@ -567,7 +568,7 @@ window.ADORNO_SSO = (function () {
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#A3656F">
-<link rel="stylesheet" href="/hub/banner.css?v=6"><!-- banner común de los módulos (infra, 11-nov-2026) -->
+<link rel="stylesheet" href="/hub/banner.css?v=7"><!-- banner común de los módulos (infra, 11-nov-2026) -->
 <title>📣 Marketing · Claudia Adorno</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icon-192-v2.png">
@@ -616,7 +617,7 @@ body.mk-sin-frases .chip-f i, body.mk-sin-frases .chip-f.nueva { display: none !
 .aut-btns { display: flex; gap: 8px; justify-content: flex-end; }
 </style>
 <style>
-@font-face { font-family: 'URW Gothic'; src: url('fonts/URWGothic-Book.ttf') format('truetype'); font-weight: 300 700; font-display: swap; }
+@font-face { font-family: 'URW Gothic'; src: url('fonts/URWGothic-Book.ttf') format('truetype'); font-weight: 400; font-display: swap; }   /* (29-nov-2026, Infra con OK de JP) un solo peso: así el navegador arma la negrita (con un rango de pesos no la armaba) */
 :root { --primary: #be185d; --primary-dark: #9d174d; --primary-bg: #fdf2f8; --green:#16a34a; --green-bg:#dcfce7; --amber:#d97706; --amber-bg:#fef3c7;
         --red:#dc2626; --red-bg:#fee2e2; --gray:#64748b; --gray-light:#f1f5f9; --border:#e2e8f0; --text:#0f172a; --muted:#64748b; }
 * { box-sizing: border-box; }
@@ -991,7 +992,7 @@ table.tt { overflow: clip; }
   </main>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.min.js" integrity="sha384-UagCvVPT5XXA0Hx+nJYUAGBFseHT9zBgpJMSebsAxl9lciTwbT+39j5VfRjdP5Tp" crossorigin="anonymous"></script>
-<script src="/hub/seguridad.js?v=1"></script>
+<script src="/hub/seguridad.js?v=16"></script>
 <script src="/hub/caras.js?v=10" defer></script>
 <script>
 const SUPABASE_URL  = 'https://jfwtiagteuwmyvblgwms.supabase.co';
@@ -1480,6 +1481,9 @@ async function cargarCatalogo() {   // de a 1000 (tope de PostgREST por pedido)
   if (CAT) return; CAT = []; CAT_OF = [];
   for (let i = 0; i < 5; i++) { const { data } = await sb.from('marketing_catalogo').select('producto_id, handle, titulo, precio, imagen, url, estado, sku').eq('estado', 'active').order('titulo').range(i * 1000, i * 1000 + 999); CAT = CAT.concat(data || []); if (!data || data.length < 1000) break; }
   for (let i = 0; i < 5; i++) { const { data } = await sb.from('marketing_catalogo_oficial').select('id, categoria, titulo, codigos, precio, precio_max, imagen, url, detalle').order('titulo').range(i * 1000, i * 1000 + 999); CAT_OF = CAT_OF.concat(data || []); if (!data || data.length < 1000) break; }
+  // (v80, 29-nov) las fotos de la web oficial vienen como https://www.claudiaadorno.com/upl/…, que rebota a http:// (sin candado)
+  //   y el navegador la frena: no se veían en el buscador de productos. Se piden directo a https://claudiaadorno.com/upl/…, que sí anda.
+  CAT_OF.forEach(p => { if (p.imagen) p.imagen = p.imagen.replace(/^https?:\/\/(www\.)?claudiaadorno\.com\//i, 'https://claudiaadorno.com/'); });
   const porId = new Map(CAT_OF.map(p => [String(p.id), p]));
   CAT.forEach(p => { const id = ((p.handle || '').match(/-(\d+)$/) || [])[1]; p.oficial = id ? porId.get(id) : null; });
 }
@@ -2124,7 +2128,7 @@ async function estadoTarea(id, estado) {
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { cerrarContenido(); cerrarTarea(); cerrarFrase(); } });
 
 </script>
-<script src="manual.js?v=35"></script>
+<script src="manual.js?v=36"></script>
 <script src="adorno-tablas.js?v=fc267a1d"></script>
 </body>
 </html>
