@@ -2124,11 +2124,221 @@ async function estadoTarea(id, estado) {
   if (!ok) return;
   await cargarTareas(); renderTareas();
 }
+
+// ═══ Clodi · precargas (v84, 1-dic-2026, JP: «que Clodi te pueda ayudar con todas las precargas de las funciones de los módulos») ═══
+// Guía común: _shared/ACCIONES_CLODI.md. Clodi completa el formulario del módulo y la persona lo manda con el Enviar de la tarjeta
+// de Clodi, que corre el guardado del módulo (guardarTarea, guardarContenido…) con su sesión y sus permisos (conPermiso).
+// Las respuestas a mensajes son distintas: Clodi deja el texto escrito en la tarjeta del mensaje (listo: true) y se mandan SOLO
+// con el sobre de esa tarjeta, como siempre. Aprobar, publicar, enviar, ocultar o ignorar no se agregan. Precios nunca en público.
+const _clodiNorm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/^@/, '').replace(/\s+/g, ' ').trim();
+const _clodiPrecio = t => /\$\s?\d|\d[\d.,]*\s?(pesos|ars|usd|u\$s|d[oó]lares)\b/i.test(String(t || ''));
+const _clodiSinFirma = t => String(t || '').replace(/\s*Clau\s*$/, '').trim();
+const _clodiFecha = f => String(f || '').split('-').reverse().join('/');
+const _clodiEsperar = async (cond, ms = 6000) => { const t0 = Date.now(); while (!cond() && Date.now() - t0 < ms) await new Promise(r => setTimeout(r, 100)); return !!cond(); };
+function _clodiResaltar(el) {
+  if (!el) return;
+  el.classList.add('asist-resalta'); setTimeout(() => el.classList.remove('asist-resalta'), 4000);
+  try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (_) {}
+}
+async function _clodiIr(tab) {   // abre el apartado con el switchTab del módulo (oculto: no; «ver» con permiso: pide la autorización)
+  const sec = document.getElementById('content-' + tab);
+  if (!sec || !tabVisible(tab)) return false;
+  if (!sec.classList.contains('active')) await switchTab(tab);
+  return sec.classList.contains('active');
+}
+function _clodiPoner(id, v) { const el = document.getElementById(id); if (el && v != null) { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); } return el; }
+// Busca UN mensaje por quien lo escribió (y, si hace falta, la red o un pedacito de lo que escribió)
+function _clodiMensaje(p, filtro, uno, varios) {
+  const a = _clodiNorm(p.autor), fr = _clodiNorm(p.fragmento);
+  if (a.length < 2) return { error: 'decime el nombre o el usuario de quien escribió' };
+  let l = MSG.filter(filtro).filter(m => _clodiNorm(m.autor).includes(a));
+  if (p.red) l = l.filter(m => m.plataforma === p.red);
+  if (fr) l = l.filter(m => _clodiNorm(m.texto).includes(fr));
+  if (!l.length) return { error: `no encontré ${uno} de «${p.autor}»${fr ? ' que diga eso' : ''}` };
+  const autores = new Set(l.map(m => m.autor || ''));
+  if (l.length > 1) return { error: `hay ${l.length} ${varios} que coinciden con «${p.autor}»${autores.size > 1 ? ` (${[...autores].slice(0, 4).join(', ')})` : ''}: decime unas palabras de lo que decía el que querés` };
+  return { m: l[0] };
+}
+window.ADORNO_ACCIONES = (window.ADORNO_ACCIONES || []).concat([{
+  nombre: 'crear_tarea',
+  descripcion: 'Prepara una tarea nueva de marketing en «Tareas»: área (web, redes o pauta), prioridad, título y detalle. La persona la revisa y la guarda con Enviar. Sirve para anotar pendientes de la tienda online, de las redes o de la pauta; no marca tareas como hechas ni las borra.',
+  parametros: { type: 'object', properties: {
+      titulo: { type: 'string', description: 'Qué hay que hacer, corto (por ejemplo: «Subir fotos nuevas del banco Chantik»)' },
+      detalle: { type: 'string', description: 'Detalle opcional' },
+      area: { type: 'string', enum: ['web', 'redes', 'pauta'], description: 'web = tienda online; redes = Instagram/Facebook; pauta = publicidad paga. Si no lo dice, web' },
+      prioridad: { type: 'string', enum: ['alta', 'media', 'baja'], description: 'Si no lo dice, media' } },
+    required: ['titulo'] },
+  disponible: () => perm('marketing.tareas') !== 'o',
+  async preparar(p) {
+    const titulo = String(p.titulo || '').trim();
+    if (!titulo) return { ok: false, error: 'falta qué hay que hacer' };
+    if (!(await _clodiIr('web'))) return { ok: false, error: 'no pude abrir «Tareas» (tu perfil no la tiene habilitada)' };
+    nuevaTarea();
+    document.getElementById('g-area').value = ['web', 'redes', 'pauta'].includes(p.area) ? p.area : 'web';
+    document.getElementById('g-prio').value = { alta: '1', media: '2', baja: '3' }[p.prioridad] || '2';
+    _clodiPoner('g-titulo', titulo.slice(0, 200)); _clodiPoner('g-detalle', String(p.detalle || '').trim());
+    _clodiResaltar(document.querySelector('#w-overlay .box-pie .btn.primary'));
+    const area = document.getElementById('g-area'), prio = document.getElementById('g-prio');
+    return { ok: true, resumen: `tarea «${titulo}» · área ${area.options[area.selectedIndex].text} · prioridad ${prio.options[prio.selectedIndex].text}` };
+  },
+  async confirmar(p) {
+    const ov = document.getElementById('w-overlay');
+    if (!ov.classList.contains('open')) { const r = await this.preparar(p); if (!r.ok) return r; }
+    const titulo = document.getElementById('g-titulo').value.trim();
+    await guardarTarea();
+    return !ov.classList.contains('open') && TAR.some(t => t.titulo === titulo)
+      ? { ok: true, mensaje: `Listo, la tarea «${titulo}» quedó en «Tareas».` }
+      : { ok: false, error: 'no se guardó (lo cancelaste o faltó la autorización: mirá el aviso en la pantalla)' };
+  },
+}, {
+  nombre: 'armar_publicacion',
+  descripcion: 'Arma el borrador de una publicación para Instagram y/o Facebook en «Contenido»: red, tipo (post, carrusel, reel, historia), fecha prevista, título interno, texto, hashtags, SKU y notas. Queda como idea o borrador: NO se publica ni se aprueba (eso lo hace una persona después). El texto va con la voz del atelier, sin precios y sin la firma «Clau» (la firma va solo en las respuestas a comentarios).',
+  parametros: { type: 'object', properties: {
+      titulo: { type: 'string', description: 'Título interno, para el equipo (por ejemplo: «Lanzamiento banco Chantik · teca»)' },
+      texto: { type: 'string', description: 'El texto que se publicaría. Sin precios' },
+      canal: { type: 'string', enum: ['ambos', 'instagram', 'facebook'], description: 'ambos = Instagram + Facebook. Si no lo dice, ambos' },
+      tipo: { type: 'string', enum: ['post', 'carrusel', 'reel', 'historia'], description: 'Si no lo dice, post' },
+      fecha: { type: 'string', description: 'Fecha prevista de publicación, formato AAAA-MM-DD (opcional)' },
+      hashtags: { type: 'string', description: 'Hashtags separados por espacio (opcional)' },
+      sku: { type: 'string', description: 'Código o SKU del producto (opcional)' },
+      notas: { type: 'string', description: 'Notas internas (opcional)' },
+      estado: { type: 'string', enum: ['idea', 'borrador'], description: 'idea = solo la idea; borrador = con el texto armado. Si hay texto, borrador' } },
+    required: [] },
+  disponible: () => perm('marketing.contenido') !== 'o',
+  async preparar(p) {
+    const titulo = String(p.titulo || '').trim(), texto = _clodiSinFirma(p.texto), hashtags = String(p.hashtags || '').trim();
+    if (!titulo && !texto) return { ok: false, error: 'decime al menos de qué se trata la publicación' };
+    if (_clodiPrecio(texto) || _clodiPrecio(hashtags)) return { ok: false, error: 'en las publicaciones no van precios: el precio se ve en la web' };
+    if (p.fecha && !/^\d{4}-\d{2}-\d{2}$/.test(p.fecha)) return { ok: false, error: 'no entendí bien la fecha' };
+    if (p.fecha && p.fecha < new Date().toLocaleDateString('sv')) return { ok: false, error: 'la fecha prevista ya pasó' };   // 'sv' = AAAA-MM-DD en hora local
+    if (!(await _clodiIr('contenido'))) return { ok: false, error: 'no pude abrir «Contenido» (tu perfil no lo tiene habilitado)' };
+    nuevoContenido();
+    document.getElementById('f-canal').value = ['ambos', 'instagram', 'facebook'].includes(p.canal) ? p.canal : 'ambos';
+    document.getElementById('f-tipo').value = ['post', 'carrusel', 'reel', 'historia'].includes(p.tipo) ? p.tipo : 'post';
+    document.getElementById('f-estado').value = p.estado === 'idea' || (!texto && p.estado !== 'borrador') ? 'idea' : 'borrador';
+    document.getElementById('f-fecha').value = p.fecha || '';
+    _clodiPoner('f-titulo', titulo); _clodiPoner('f-texto', texto); _clodiPoner('f-hashtags', hashtags);
+    _clodiPoner('f-sku', String(p.sku || '').trim()); _clodiPoner('f-notas', String(p.notas || '').trim());
+    _clodiResaltar(document.querySelector('#c-overlay .box-pie .btn.primary'));
+    const canal = document.getElementById('f-canal'), est = document.getElementById('f-estado').value;
+    return { ok: true, resumen: `publicación «${titulo || texto.slice(0, 40)}» · ${canal.options[canal.selectedIndex].text} · ${document.getElementById('f-tipo').value}${p.fecha ? ' · para el ' + _clodiFecha(p.fecha) : ''} · queda como ${est} (no se publica: después la aprueban y la publica una persona)` };
+  },
+  async confirmar(p) {
+    const ov = document.getElementById('c-overlay');
+    if (!ov.classList.contains('open')) { const r = await this.preparar(p); if (!r.ok) return r; }
+    const titulo = document.getElementById('f-titulo').value.trim(), texto = document.getElementById('f-texto').value.trim();
+    await guardarContenido();
+    return !ov.classList.contains('open') && CONT.some(c => (c.titulo || '') === titulo && (c.texto || '') === texto)
+      ? { ok: true, mensaje: `Listo, la publicación quedó en «Contenido» como ${p.estado === 'idea' || !texto ? 'idea' : 'borrador'}. Falta que la aprueben y la publiquen.` }
+      : { ok: false, error: 'no se guardó (lo cancelaste o faltó la autorización: mirá el aviso en la pantalla)' };
+  },
+}, {
+  nombre: 'preparar_respuesta',
+  descripcion: 'Deja escrita la respuesta a un mensaje SIN RESPONDER de «Respuestas» (comentario o privado de Instagram/Facebook, o reseña de Google), buscándolo por quien lo escribió. NO la manda: la persona la revisa y la manda con el sobre de esa tarjeta. En comentarios y reseñas la respuesta es pública: sin precios (para precios, el privado con el link de la web) y termina con la firma «Clau» (se agrega sola). En los privados no va firma.',
+  parametros: { type: 'object', properties: {
+      autor: { type: 'string', description: 'Nombre o usuario de quien escribió (como aparece en la tarjeta)' },
+      respuesta: { type: 'string', description: 'El texto de la respuesta, con la voz de Clau' },
+      privado: { type: 'string', description: 'Solo para comentarios: el mensaje privado opcional que acompaña (por ejemplo, con el link del producto)' },
+      red: { type: 'string', enum: ['instagram', 'facebook', 'google'], description: 'Opcional, si la persona escribió en varias redes' },
+      fragmento: { type: 'string', description: 'Opcional: unas palabras de lo que escribió esa persona, para distinguir si tiene varios mensajes' } },
+    required: ['autor', 'respuesta'] },
+  disponible: () => perm('marketing.responder') !== 'o',
+  async preparar(p) {
+    const b = _clodiMensaje(p, m => m.estado === 'pendiente', 'un mensaje sin responder', 'mensajes sin responder');
+    if (b.error) return { ok: false, error: b.error };
+    const m = b.m, publica = m.tipo === 'comentario' || m.tipo === 'resena';
+    let resp = _clodiSinFirma(p.respuesta);
+    if (!resp) return { ok: false, error: 'falta el texto de la respuesta' };
+    if (publica && _clodiPrecio(resp)) return { ok: false, error: 'en una respuesta pública no van precios: pasalo por privado o con el link de la web' };
+    if (publica) resp += ' Clau';
+    cuentaMensajes(m.cuenta);
+    document.getElementById('m-estado').value = 'pendiente'; document.getElementById('m-red').value = ''; document.getElementById('m-tipo').value = '';
+    if (!(await _clodiIr('respuestas'))) return { ok: false, error: 'no pude abrir «Respuestas» (tu perfil no la tiene habilitada)' };
+    renderMensajes();
+    if (!(await _clodiEsperar(() => document.getElementById('resp-' + m.id)))) return { ok: false, error: 'no encontré la tarjeta de ese mensaje en la pantalla' };
+    const habia = _borr(m.id).t != null && _borr(m.id).t.trim() && _borr(m.id).t.trim() !== resp;
+    _clodiPoner('resp-' + m.id, resp);
+    if (m.tipo === 'comentario' && p.privado && document.getElementById('dm-' + m.id)) _clodiPoner('dm-' + m.id, _clodiSinFirma(p.privado));
+    _clodiResaltar(document.querySelector(`#msg-${m.id} .c-foot button[onclick^="${m.plataforma === 'google' ? 'copiarYAbrir' : 'enviarMensaje'}"]`) || document.getElementById('msg-' + m.id));
+    const donde = m.plataforma === 'google' ? 'la reseña de Google' : `${m.tipo === 'dm' ? 'el privado' : 'el comentario'} de ${_nomRed(m.plataforma)}`;
+    const vencido = m.tipo === 'dm' && m.plataforma !== 'google' && (Date.now() - new Date(m.fecha)) > 864e5;
+    const como = m.plataforma === 'google' ? 'revisala, copiala con el primer botón de esa tarjeta, publicala en Google y después tocá ✓'
+      : vencido ? 'revisala, pero ojo: pasaron más de 24 h y Meta no deja mandarla desde acá; copiala y respondé desde la app (↗)'
+      : 'revisala y, si está bien, mandala con el sobre de esa tarjeta';
+    return { ok: true, listo: true, resumen: `Te dejé escrita la respuesta para ${m.autor || 'esa persona'} (${donde}, cuenta ${NOM_CUENTA[m.cuenta] || m.cuenta})${habia ? ', en lugar de lo que había escrito antes' : ''}. Yo no la mando: ${como}.` };
+  },
+  async confirmar() { return { ok: false, error: 'la respuesta se manda con el sobre de la tarjeta del mensaje' }; },
+}, {
+  nombre: 'crear_frase_rapida',
+  descripcion: 'Prepara una frase rápida nueva (los textos listos del botón ⚡ en «Respuestas»: horarios, WhatsApp de los locales, comprar online…): nombre corto y texto. La persona la revisa y la guarda con Enviar. Sin precios y sin la firma «Clau» (se agrega sola en los comentarios). No edita ni saca frases que ya existen.',
+  parametros: { type: 'object', properties: {
+      nombre: { type: 'string', description: 'Nombre corto que se ve en el botón, hasta 30 letras (por ejemplo: «Horario Navidad»)' },
+      texto: { type: 'string', description: 'El texto que se pega en la respuesta' } },
+    required: ['nombre', 'texto'] },
+  disponible: () => perm('marketing.frases') !== 'o' && perm('marketing.responder') !== 'o',
+  async preparar(p) {
+    const nombre = String(p.nombre || '').trim().slice(0, 30), texto = _clodiSinFirma(p.texto);
+    if (!nombre || !texto) return { ok: false, error: 'faltan el nombre corto o el texto' };
+    if (_clodiPrecio(texto)) return { ok: false, error: 'las frases se pegan en respuestas públicas: no pueden llevar precios' };
+    if (FRASES.some(f => _clodiNorm(f.nombre) === _clodiNorm(nombre))) return { ok: false, error: `ya hay una frase «${nombre}»: para cambiarla, tocá ✏️ al lado de ella en ⚡` };
+    if (!(await _clodiIr('respuestas'))) return { ok: false, error: 'no pude abrir «Respuestas» (tu perfil no la tiene habilitada)' };
+    editarFrase(0);
+    _clodiPoner('fr-nombre', nombre); _clodiPoner('fr-texto', texto);
+    _clodiResaltar(document.querySelector('#fr-overlay .box-pie .btn.primary'));
+    return { ok: true, resumen: `frase rápida «${nombre}»: «${texto.length > 90 ? texto.slice(0, 87) + '…' : texto}»` };
+  },
+  async confirmar(p) {
+    const ov = document.getElementById('fr-overlay');
+    if (!ov.classList.contains('open')) { const r = await this.preparar(p); if (!r.ok) return r; }
+    const nombre = document.getElementById('fr-nombre').value.trim();
+    await guardarFrase(false);
+    return !ov.classList.contains('open') && FRASES.some(f => f.nombre === nombre)
+      ? { ok: true, mensaje: `Listo, la frase «${nombre}» ya está en ⚡.` }
+      : { ok: false, error: 'no se guardó (lo cancelaste o faltó la autorización: mirá el aviso en la pantalla)' };
+  },
+}, {
+  nombre: 'anotar_oportunidad',
+  descripcion: 'En «Oportunidades» (consultas de precio de los últimos 90 días), anota qué producto preguntó una persona y/o si terminó comprando, buscándola por quien escribió. La persona lo revisa y lo guarda con Enviar.',
+  parametros: { type: 'object', properties: {
+      autor: { type: 'string', description: 'Nombre o usuario de quien preguntó' },
+      producto: { type: 'string', description: 'Qué producto era (opcional si solo anota si compró)' },
+      compro: { type: 'string', enum: ['si', 'no'], description: 'Si terminó comprando (opcional)' },
+      fragmento: { type: 'string', description: 'Opcional: unas palabras de lo que preguntó, para distinguir si tiene varias consultas' } },
+    required: ['autor'] },
+  disponible: () => perm('marketing.oportunidades') !== 'o',
+  async preparar(p) {
+    const producto = String(p.producto || '').trim();
+    if (!producto && !['si', 'no'].includes(p.compro)) return { ok: false, error: 'decime qué producto era o si compró' };
+    const desde = new Date(Date.now() - 90 * 864e5).toISOString();
+    const b = _clodiMensaje(p, m => m.oportunidad && m.fecha >= desde, 'una consulta de precio', 'consultas de precio');
+    if (b.error) return { ok: false, error: b.error };
+    const m = b.m;
+    if (!(await _clodiIr('oportunidades'))) return { ok: false, error: 'no pude abrir «Oportunidades»' };
+    document.getElementById('o-ver').value = 'todas'; renderOportunidades();
+    // se marca en pantalla sin disparar 'change' (ese cambio graba solo): se guarda recién con Enviar
+    const fila = [...document.querySelectorAll('#o-lista .msg')].find(d => (d.querySelector('input')?.getAttribute('onchange') || '').includes(`(${m.id},`));
+    if (fila) { if (producto) fila.querySelector('input').value = producto; if (p.compro) fila.querySelector('select').value = p.compro; _clodiResaltar(fila); }
+    return { ok: true, resumen: `consulta de ${m.autor || 'desconocido'} (${_hace(m.fecha)}): ${[producto ? `producto «${producto}»` : '', p.compro ? (p.compro === 'si' ? 'compró' : 'no compró') : ''].filter(Boolean).join(' · ')}` };
+  },
+  async confirmar(p) {
+    const desde = new Date(Date.now() - 90 * 864e5).toISOString();
+    const b = _clodiMensaje(p, m => m.oportunidad && m.fecha >= desde, 'una consulta de precio', 'consultas de precio');
+    if (b.error) return { ok: false, error: b.error };
+    const upd = {}, producto = String(p.producto || '').trim();
+    if (producto) upd.producto = producto;
+    if (['si', 'no'].includes(p.compro)) upd.venta = p.compro;
+    await guardarOportunidad(b.m.id, upd);
+    const m = MSG.find(x => x.id === b.m.id) || {};
+    return Object.keys(upd).every(k => m[k] === upd[k])
+      ? { ok: true, mensaje: `Listo, quedó anotado en la consulta de ${m.autor || 'esa persona'}.` }
+      : { ok: false, error: 'no se guardó (lo cancelaste o faltó la autorización: mirá el aviso en la pantalla)' };
+  },
+}]);
 // Las subventanas se cierran SOLO con ✕ / Cancelar / Escape (regla JP): nunca clickeando afuera.
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { cerrarContenido(); cerrarTarea(); cerrarFrase(); } });
 
 </script>
-<script src="manual.js?v=39"></script>
+<script src="manual.js?v=40"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>

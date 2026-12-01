@@ -101,6 +101,8 @@ function _manualSecciones() {
         'Ignorar lo saca de la lista (stickers, saludos, spam). Se puede volver a pendientes desde el filtro "Ignorados".',
         'Las imágenes, stickers y audios no se pueden leer por acá: se ven en la app de Instagram o Facebook.',
         'Si algo lleva más de 2 horas sin responder, la fila se marca en ámbar y a JP le llega un aviso al celular. El número naranja de la pestaña es la cantidad sin responder.',
+        'Clodi te deja escrita una respuesta: decile, por ejemplo, «Clodi, respondele a María Pérez que el banco viene en teca y que la esperamos en Alcorta». Busca el mensaje sin responder de esa persona, abre su tarjeta y escribe la respuesta en el cuadro. En comentarios y reseñas le agrega la firma «Clau» y no pone precios. Clodi no la manda: la revisás y la mandás vos con el sobre de esa tarjeta (en las reseñas, con el botón de copiar). Si esa persona tiene varios mensajes, Clodi te pregunta cuál.',
+        'Clodi también te prepara una frase rápida nueva: decile «Clodi, creá una frase rápida que se llame Horario Navidad con…». Te abre la ventana de la frase con el nombre y el texto, y se guarda recién cuando tocás Enviar en la tarjeta de Clodi.',
       ],
     },
     {
@@ -122,6 +124,7 @@ function _manualSecciones() {
       pasos: [
         'Acá quedan todos los mensajes y comentarios que preguntaron precio (últimos 90 días), con el estado de la respuesta y si se mandó el link.',
         'Anotá qué producto era y, cuando sepas, si compró o no. Con eso el módulo cuenta cuántas consultas terminan en venta.',
+        'Clodi te lo puede dejar preparado: decile «Clodi, la consulta de María Pérez era por el banco Chantik y compró». Marca la consulta en la lista y se guarda recién cuando tocás Enviar en la tarjeta de Clodi.',
       ],
     },
     {
@@ -150,6 +153,7 @@ function _manualSecciones() {
         'Claude deja propuestas en "borrador" con la voz del atelier (identidad de marca). Vos o Claudia las aprobás con ✓, o las editás con ✏ antes.',
         'Lo aprobado es lo que se publica. Hasta que esté conectada la API de Meta, "Marcar publicada" se toca a mano después de subirla desde el celular.',
         'Descartar (✕) no borra: queda en el filtro "Descartadas" por si sirve más adelante.',
+        'Clodi te arma el borrador: decile, por ejemplo, «Clodi, armá un reel para Instagram para el viernes sobre los almohadones nuevos». Abre «Nueva publicación» con la red, el tipo, la fecha y el texto, sin precios y sin firma. Se guarda como borrador (o idea) recién cuando tocás Enviar en la tarjeta de Clodi. Nunca la aprueba ni la publica.',
       ],
     },
     {
@@ -159,6 +163,7 @@ function _manualSecciones() {
         'Las de origen "auditoria" las genera la revisión automática de la tienda (productos sin precio, sin foto, sin descripción, sin texto para Google).',
         'Las "manual" las cargás vos con ➕ Tarea. Las "claude" son propuestas que surgen al revisar las métricas.',
         '✓ Hecha la saca de la lista (se puede ver con "ver hechas" y reabrir). Descartar es para lo que decidís no hacer.',
+        'Clodi te lo puede dejar preparado: decile «Clodi, anotá una tarea de redes, prioridad alta: subir las fotos del banco nuevo». Abre «➕ Tarea» completa y se guarda recién cuando tocás Enviar en la tarjeta de Clodi.',
       ],
     },
     {
