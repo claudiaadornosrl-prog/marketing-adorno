@@ -1337,9 +1337,9 @@ function renderRedes(r, d1, d2, p1, p2) {
   document.getElementById('t-redes').innerHTML = h;
 }
 
-// ── (v49, 28-oct) Reseñas de Google por local · fase 1 (Places API): el servidor lee rating, cantidad y hasta 5 reseñas por local
-// 4 veces por día; las nuevas entran a esta bandeja (plataforma 'google', tipo 'resena') y el redactor arma el borrador.
-// Google todavía no deja responder por API: se copia la respuesta, se publica en Google y se marca ✓ acá.
+// ── (v85, 16-dic) Reseñas de Google por local · Business Profile API: el servidor lee TODAS las reseñas de cada ficha 4 veces por día;
+// las nuevas entran a esta bandeja (plataforma 'google', tipo 'resena') y el redactor arma el borrador. La respuesta sale con el sobre,
+// como las de Instagram (marketing_enviar_respuestas.py). Nunca entran en «Enviar todos»: se revisan de a una.
 const NOM_LOCAL = { alcorta: 'Alcorta Shopping', unicenter: 'Unicenter', atelier: 'Atelier' };
 function _nomRed(p) { return { instagram: 'Instagram', facebook: 'Facebook', google: 'Google' }[p] || p; }
 function _abrRed(p) { return { instagram: 'IG', facebook: 'FB', google: 'Google' }[p] || p; }
@@ -1349,20 +1349,14 @@ function _estrellas(n) { n = Math.max(0, Math.min(5, Math.round(Number(n) || 0))
 function _estrellasHtml(n, prom) { n = Math.max(0, Math.min(5, prom ? Math.floor((Number(n) || 0) + 0.25) : Math.round(Number(n) || 0))); return `<span class="estr-on">${'★'.repeat(n)}</span><span class="estr-off">${'★'.repeat(5 - n)}</span>`; }
 function _burbujaResena(m, esAviso) {
   const loc = esc(NOM_LOCAL[m.local] || m.local || '');
-  if (esAviso) return `<div class="ctx">Reseña de Google · ${loc}</div><i>Entró una reseña nueva, pero Google no pasa el texto por la API (muestra solo 5 por local). Abrila en Google con ↗ para leerla y responderla ahí; después tocá ✓ acá.</i>`;
+  if (esAviso) return `<div class="ctx">Reseña de Google · ${loc}</div><i>Aviso de una reseña nueva, sin el texto. Abrila en Google con ↗ para leerla y responderla ahí; después tocá ✓ acá.</i>`;
   return `<div class="ctx">Reseña de Google · ${loc}${m.post_url ? ` · <a href="${esc(m.post_url)}" target="_blank" rel="noopener">ver en Google ↗</a>` : ''}</div>${m.texto ? '' : '<i>Solo puso estrellas, sin comentario.</i>'}`;
 }
-function _icoCopiar() { return '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>'; }
 function _icoCheck() { return '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#16a34a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.8 2.8L16 10"/></svg>'; }
-function _pieResena(m) {
-  return `<div class="c-foot"><div class="acciones"><button class="btn primary ico" onclick="copiarYAbrir(${m.id})" title="Copiar y abrir en Google: copia tu respuesta y abre la reseña en Google Maps. Ahí tocás Responder, pegás (Ctrl+V) y publicás. Google todavía no deja responder desde acá." aria-label="Copiar y abrir en Google">${_icoCopiar()}</button><button class="btn ico" onclick="marcarPublicada(${m.id})" title="Ya la publiqué en Google: la pasa a Enviados con el texto del cuadro" aria-label="Ya la publiqué">${_icoCheck()}</button><button class="btn ico" onclick="estadoMensaje(${m.id}, 'ignorado')" title="Ignorar: la saca de la bandeja sin responder (queda en Ignorados)" aria-label="Ignorar">🚫</button><span class="mini">Se publica en Google: copiá, pegá allá y tocá ✓</span></div></div>`;
-}
-async function copiarYAbrir(id) {
-  const m = MSG.find(x => x.id === id), ta = document.getElementById('resp-' + id); if (!m || !ta) return;
-  const t = ta.value.trim(); if (!t) { toast('Escribí la respuesta', 'error'); return; }   // no graba nada: lo que queda anotado es el ✓ (marcarPublicada)
-  try { await navigator.clipboard.writeText(t); } catch (e) { ta.select(); document.execCommand('copy'); }
-  window.open(m.post_url || 'https://www.google.com/maps', '_blank', 'noopener');
-  toast('📋 Respuesta copiada. En Google tocá Responder, pegá con Ctrl+V y publicá. Después volvé y tocá ✓');
+function _pieResena(m, esAviso) {
+  const ign = `<button class="btn ico" onclick="estadoMensaje(${m.id}, 'ignorado')" title="Ignorar: la saca de la bandeja sin responder (queda en Ignorados)" aria-label="Ignorar">🚫</button>`;
+  if (esAviso) return `<div class="c-foot"><div class="acciones"><button class="btn ico" onclick="marcarPublicada(${m.id})" title="Ya la respondí en Google: la pasa a Enviados" aria-label="Ya la respondí">${_icoCheck()}</button>${ign}</div></div>`;
+  return `<div class="c-foot"><div class="acciones"><button class="btn primary ico" onclick="enviarMensaje(${m.id})" title="Enviar: publica tu respuesta en Google, debajo de la reseña. La ve todo el mundo. Sale en menos de 1 minuto." aria-label="Enviar">${_icoEnviar()}</button>${ign}<span class="mini">Se publica en Google en menos de 1 minuto</span></div></div>`;
 }
 async function marcarPublicada(id) {
   const m = MSG.find(x => x.id === id), t = (document.getElementById('resp-' + id)?.value || '').trim();
@@ -1401,7 +1395,7 @@ function renderGoogle(d1) {
   const box = document.getElementById('t-google'); if (!box) return;
   const G = MET.filter(m => m.fuente === 'google');
   const locs = Object.keys(NOM_LOCAL).filter(k => G.some(m => m.dimension === k && m.metrica === 'resenas'));
-  if (!locs.length) { box.innerHTML = '<div class="mini">Todavía no hay lecturas de Google. Arranca cuando esté activa la clave de Places: el servidor lee cada local 4 veces por día.</div>'; return; }
+  if (!locs.length) { box.innerHTML = '<div class="mini">Todavía no hay lecturas de Google. El servidor lee cada local 4 veces por día.</div>'; return; }
   const f2 = f => f.split('-').reverse().slice(0, 2).join('/'), uno = x => Number(x).toLocaleString('es-AR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   let h = '<div class="kpis" style="margin:0 0 8px">';
   for (const k of locs) {
@@ -1424,7 +1418,7 @@ function renderGoogle(d1) {
   const lista = MSG.filter(m => m.plataforma === 'google' && !(m.externo_id || '').startsWith('aviso-') && m.fecha.slice(0, 10) >= d1).sort((a, b) => b.fecha.localeCompare(a.fecha));
   if (lista.length) {
     const dist = [5, 4, 3, 2, 1].map(n => `${n}★ ${lista.filter(m => m.estrellas === n).length}`).join(' · ');
-    h += `<div class="mini">Reseñas del período que llegaron a la bandeja (Google pasa hasta 5 por local): ${dist}</div>`
+    h += `<div class="mini">Reseñas del período: ${dist}</div>`
       + `<table><thead><tr><th>Fecha</th><th>Local</th><th>Estrellas</th><th>Quién</th><th>Estado</th></tr></thead><tbody>` + lista.slice(0, 15).map(m => `<tr><td>${m.fecha.slice(0, 10).split('-').reverse().join('/')}</td><td>${esc(NOM_LOCAL[m.local] || m.local || '')}</td><td class="estrellas">${_estrellasHtml(m.estrellas)}</td><td>${esc(m.autor || '')}</td><td>${m.estado === 'enviado' ? '✓ respondida' : m.estado === 'pendiente' ? '⏳ sin responder' : esc(m.estado)}</td></tr>`).join('') + '</tbody></table>';
   }
   const ultLect = G.map(m => (m.extra || {}).leido_at).filter(Boolean).sort().pop();
@@ -1777,7 +1771,7 @@ function _tarjetaMensaje(m, l) {
         ${esCom ? `<div class="caja"><label>Privada, con el link del producto <span class="mini">(opcional)</span></label><textarea id="dm-${m.id}" class="${_borr(m.id).dm != null ? 'editado' : ''}" placeholder="Ej: Alejandra, ¡gracias por preguntar! Te paso el link de las mantas con precio, medidas y colores…" oninput="guardarBorrador(${m.id}, 'dm', this)" onfocus="_ultimoTA[${m.id}] = this">${esc(_borr(m.id).dm ?? dmDefault)}</textarea></div>` : ''}
       </div>
     </div>`;
-    pie = esGoo ? _pieResena(m) : ofens
+    pie = esGoo ? _pieResena(m, esAviso) : ofens
       ? `<div class="c-foot"><button class="btn primary peligro ico" onclick="ocultarComentario(${m.id})" title="Ocultar: lo esconde en ${m.plataforma === 'instagram' ? 'Instagram' : 'Facebook'}. La persona lo sigue viendo, el resto no." aria-label="Ocultar">🙈</button><button class="btn ico" onclick="enviarMensaje(${m.id})" title="Responder igual: manda la respuesta escrita" aria-label="Responder igual">${_icoEnviar()}</button><button class="btn ico" onclick="estadoMensaje(${m.id}, 'ignorado')" title="Ignorar: lo saca de la bandeja sin responder" aria-label="Ignorar">🚫</button><span class="mini">Sugerimos ocultarlo: la persona no se entera</span></div>`
       : `<div class="c-foot ${consulta ? 'con-buscador' : ''}"><div class="acciones"><button class="btn primary ico" onclick="enviarMensaje(${m.id})" title="Enviar: manda la respuesta (y el privado, si lo escribiste). Sale en menos de 1 minuto." aria-label="Enviar">${_icoEnviar()}</button><button class="btn ico" onclick="estadoMensaje(${m.id}, 'ignorado')" title="Ignorar: lo saca de la bandeja sin responder (queda en Ignorados)" aria-label="Ignorar">🚫</button>${esCom ? `<button class="btn ico" onclick="ocultarComentario(${m.id})" title="Ocultar: lo esconde en ${m.plataforma === 'instagram' ? 'Instagram' : 'Facebook'}. La persona lo sigue viendo, el resto no." aria-label="Ocultar">🙈</button>` : ''}<span class="mini">Sale en menos de 1 minuto</span>${_loteBtn(m, l)}</div>${consulta ? `<div class="catbox"><input id="catq-${m.id}" placeholder="🔎 Buscar el producto por nombre, código o SKU…" oninput="buscarProducto(${m.id}, this.value)"><div id="cat-${m.id}" class="cat-res"></div></div>` : ''}</div>`;
   } else {
@@ -2259,11 +2253,10 @@ window.ADORNO_ACCIONES = (window.ADORNO_ACCIONES || []).concat([{
     const habia = _borr(m.id).t != null && _borr(m.id).t.trim() && _borr(m.id).t.trim() !== resp;
     _clodiPoner('resp-' + m.id, resp);
     if (m.tipo === 'comentario' && p.privado && document.getElementById('dm-' + m.id)) _clodiPoner('dm-' + m.id, _clodiSinFirma(p.privado));
-    _clodiResaltar(document.querySelector(`#msg-${m.id} .c-foot button[onclick^="${m.plataforma === 'google' ? 'copiarYAbrir' : 'enviarMensaje'}"]`) || document.getElementById('msg-' + m.id));
+    _clodiResaltar(document.querySelector(`#msg-${m.id} .c-foot button[onclick^="enviarMensaje"]`) || document.getElementById('msg-' + m.id));
     const donde = m.plataforma === 'google' ? 'la reseña de Google' : `${m.tipo === 'dm' ? 'el privado' : 'el comentario'} de ${_nomRed(m.plataforma)}`;
     const vencido = m.tipo === 'dm' && m.plataforma !== 'google' && (Date.now() - new Date(m.fecha)) > 864e5;
-    const como = m.plataforma === 'google' ? 'revisala, copiala con el primer botón de esa tarjeta, publicala en Google y después tocá ✓'
-      : vencido ? 'revisala, pero ojo: pasaron más de 24 h y Meta no deja mandarla desde acá; copiala y respondé desde la app (↗)'
+    const como = vencido ? 'revisala, pero ojo: pasaron más de 24 h y Meta no deja mandarla desde acá; copiala y respondé desde la app (↗)'
       : 'revisala y, si está bien, mandala con el sobre de esa tarjeta';
     return { ok: true, listo: true, resumen: `Te dejé escrita la respuesta para ${m.autor || 'esa persona'} (${donde}, cuenta ${NOM_CUENTA[m.cuenta] || m.cuenta})${habia ? ', en lugar de lo que había escrito antes' : ''}. Yo no la mando: ${como}.` };
   },
@@ -2338,7 +2331,7 @@ window.ADORNO_ACCIONES = (window.ADORNO_ACCIONES || []).concat([{
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { cerrarContenido(); cerrarTarea(); cerrarFrase(); } });
 
 </script>
-<script src="manual.js?v=40"></script>
+<script src="manual.js?v=41"></script>
 <script src="adorno-tablas.js?v=cae6bdbf"></script>
 </body>
 </html>

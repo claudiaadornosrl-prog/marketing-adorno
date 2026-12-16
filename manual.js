@@ -106,16 +106,16 @@ function _manualSecciones() {
       ],
     },
     {
-      icon: '⭐', titulo: 'Reseñas de Google (Alcorta y Unicenter)',
+      icon: '⭐', titulo: 'Reseñas de Google (Alcorta, Unicenter y Atelier)',
       desc: 'Las opiniones de Google de cada local entran a la misma bandeja de Respuestas, con la sugerencia de Claude lista.',
       pasos: [
-        'El servidor mira Google 4 veces por día (8, 12, 16 y 20 h). Cuando entra una reseña nueva, a JP y a Rivera les llega un aviso al celular y aparece en Respuestas, cuenta Claudia Adorno, con el logo de Google, el local y las estrellas.',
+        'El servidor mira Google 4 veces por día (8, 12, 16 y 20 h). Cuando entra una reseña nueva, a JP y a Rivera les llega un aviso al celular y aparece en Respuestas con el logo de Google, el local y las estrellas. Las de Alcorta y Unicenter están en la cuenta Claudia Adorno; las del Atelier, en la cuenta Atelier. Llegan todas, con el texto completo.',
         'Para ver solo las reseñas: en Red elegí "Google (reseñas)" o en Tipo "Reseñas de Google".',
         'La respuesta la redacta Claude con la voz de Clau: firma "Clau", sin precios y con el WhatsApp y el horario del local que corresponde. Revisala y corregí lo que quieras; también tenés emojis y frases rápidas.',
-        'Google todavía no deja responder desde el módulo. Tocá el botón de copiar: copia la respuesta y abre la reseña en Google Maps. Ahí tocás Responder, pegás con Ctrl+V y publicás. Tenés que estar con la cuenta de Google que administra la ficha (claudiaadornosrl@gmail.com).',
-        'Después volvé al módulo y tocá ✓ (Ya la publiqué): pasa a Enviados con el texto que quedó en el cuadro. Si no la vas a responder, 🚫 la manda a Ignorados.',
-        'Google pasa por acá solo 5 reseñas por local. Si entra una que no viene con texto, aparece igual un aviso "Reseña nueva" en la bandeja: abrila con ↗, respondela en Google y tocá ✓. Cuando la reseña aparece después con texto, el aviso se cierra solo.',
-        '"Enviar todos" nunca incluye reseñas, porque se publican a mano en Google.',
+        'Para responder tocá el sobre (Enviar), igual que en Instagram: la respuesta se publica en Google, debajo de la reseña, en menos de 1 minuto. La ve todo el mundo, así que revisala antes. Mientras dice "Por enviar" la podés cancelar.',
+        'Si la reseña ya tenía una respuesta en Google, el módulo no la cambia y te avisa. Para corregir una respuesta ya publicada, abrí la reseña con ↗ y editala en Google con la cuenta claudiaadornosrl@gmail.com.',
+        'Si alguien responde directo en Google, en la próxima lectura la reseña pasa sola a Enviados con ese texto. Si no la vas a responder, 🚫 la manda a Ignorados.',
+        '"Enviar todos" nunca incluye reseñas: se revisan y se mandan de a una.',
       ],
     },
     {
